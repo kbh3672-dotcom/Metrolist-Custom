@@ -1,0 +1,50 @@
+name: Build Metrolist 14 Custom
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 빌드할 Metrolist 버전 태그
+        default: v14.0.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout fork (patch script)
+        uses: actions/checkout@v4
+        with:
+          path: fork
+
+      - name: Checkout upstream Metrolist
+        uses: actions/checkout@v4
+        with:
+          repository: MetrolistGroup/Metrolist
+          ref: ${{ inputs.tag }}
+          path: src
+          submodules: recursive
+
+      - name: Apply landscape patch
+        run: python3 fork/.github/patch_landscape14.py src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        working-directory: src
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Metrolist14-custom-apk
+          path: src/androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
