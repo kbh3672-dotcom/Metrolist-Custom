@@ -1,3 +1,4 @@
+
 name: Build Metrolist 14 Custom
 
 on:
@@ -6,11 +7,13 @@ on:
       tag:
         description: 빌드할 Metrolist 버전 태그
         default: v14.0.1
+        required: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+
     steps:
       - name: Checkout fork (patch script)
         uses: actions/checkout@v4
@@ -28,17 +31,19 @@ jobs:
       - name: Apply landscape patch
         run: python3 fork/.github/patch_landscape14.py src
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Setup Android SDK
-  uses: android-actions/setup-android@v4
-  with:
-    packages: 'platform-tools'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Build debug APK
         working-directory: src
@@ -46,7 +51,8 @@ jobs:
           chmod +x gradlew
           ./gradlew :androidApp:assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: Metrolist14-custom-apk
           path: src/androidApp/build/outputs/apk/debug/*.apk
